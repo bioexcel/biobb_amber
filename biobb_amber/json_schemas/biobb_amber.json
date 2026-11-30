@@ -137,8 +137,7 @@
     "dep_conda": [
         "python >=3.11",
         "biobb_common ==5.4.0",
-        "ambertools >=22.5",
-        "numpy <=2.2.6"
+        "ambertools >=22.5"
     ],
     "keywords": [
         "Amber",

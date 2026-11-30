@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changes
+
+* [UPDATE] numpy is no longer pinned to <=2.2.6: AmberTools sets its own numpy range, so environments with numpy 2.3 or newer, and Python 3.14, can be built.
+
 ## What's new in version [5.4.0](https://github.com/bioexcel/biobb_amber/releases/tag/v5.4.0)?
 
 ### Changes
