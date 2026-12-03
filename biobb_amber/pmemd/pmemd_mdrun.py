@@ -30,6 +30,7 @@ class PmemdMDRun(BiobbObject):
             * **mdin** (*dict*) - ({}) pmemd MD run options specification. (Used if *input_mdin_path* is None)
             * **binary_path** (*str*) - ("pmemd") pmemd binary path to be used.
             * **simulation_type** (*str*) - ("minimization") Default options for the mdin file. Each creates a different mdin file. Values: `minimization <https://biobb-amber.readthedocs.io/en/latest/_static/mdins/min.mdin>`_ (Runs an energy minimization), `min_vacuo <https://biobb-amber.readthedocs.io/en/latest/_static/mdins/min_vacuo.mdin>`_ (Runs an energy minimization in vacuo), `NVT <https://biobb-amber.readthedocs.io/en/latest/_static/mdins/nvt.mdin>`_ (Runs an NVT equilibration), `npt <https://biobb-amber.readthedocs.io/en/latest/_static/mdins/npt.mdin>`_ (Runs an NPT equilibration), `free <https://biobb-amber.readthedocs.io/en/latest/_static/mdins/free.mdin>`_ (Runs a MD simulation), `heat <https://biobb-amber.readthedocs.io/en/latest/_static/mdins/heat.mdin>`_ (Heats the MD system).
+            * **direct_mdin** (*bool*) - (False) Use input_mdin_path as it is, skip file parsing.
             * **mpi_bin** (*str*) - (None) Path to the MPI runner. Usually "mpirun" or "srun".
             * **mpi_np** (*int*) - (None) [0~1000|1] Number of MPI processes. Usually an integer bigger than 1.
             * **mpi_flags** (*str*) - (None) Path to the MPI hostlist file.
@@ -73,7 +74,7 @@ class PmemdMDRun(BiobbObject):
 
     def create_mdin(self, path: Optional[str] = None) -> str:
         """Creates an AMBER MD configuration file (mdin) using the properties file settings"""
-        return write_mdin(str(path), self.io_dict['in']['input_mdin_path'], self.mdin, self.simulation_type)
+        return write_mdin(str(path), self.io_dict['in']['input_mdin_path'], self.mdin, self.simulation_type, self.direct_mdin)
 
     def run(self):
         """Launches the execution of the PmemdMDRun module."""

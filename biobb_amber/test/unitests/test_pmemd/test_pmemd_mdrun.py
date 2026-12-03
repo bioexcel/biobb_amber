@@ -20,6 +20,14 @@ class TestPmemdMDRunParameterFiles():
         mdin = Path(mdin_path).read_text()
         assert re.search(r"imin = 1", mdin) and re.search(r"maxcyc = 500", mdin)
 
+    def test_write_parameter_files_direct_mdin(self, tmp_path):
+        # direct_mdin: the input mdin as it is
+        input_mdin_path = Path(self.paths['input_top_path']).parent / 'min.mdin'
+        paths = {k: v for k, v in self.paths.items() if not k.startswith('ref_')}
+        properties = {**self.properties, 'direct_mdin': True}
+        mdin_path, = PmemdMDRun(properties=properties, input_mdin_path=str(input_mdin_path), **paths).write_parameter_files(str(tmp_path))
+        assert Path(mdin_path).read_text() == input_mdin_path.read_text()
+
 
 class TestPmemdMDRun():
     def setup_class(self):
