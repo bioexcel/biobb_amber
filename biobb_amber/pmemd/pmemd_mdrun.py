@@ -2,13 +2,11 @@
 
 """Module containing the PmemdMDRun class and the command line interface."""
 from typing import Optional
-from pathlib import Path
-from biobb_common.generic.biobb_object import BiobbObject, launcher
-
-from biobb_amber.sander.common import write_mdin
+from biobb_common.generic.biobb_object import launcher
+from biobb_amber.sander import common
 
 
-class PmemdMDRun(BiobbObject):
+class PmemdMDRun(common.AmberMDRunBase):
     """
     | biobb_amber PmemdMDRun
     | Wrapper of the `AmberTools (AMBER MD Package) pmemd tool <https://ambermd.org/AmberTools.php>`_ module.
@@ -66,71 +64,12 @@ class PmemdMDRun(BiobbObject):
             * schema: http://edamontology.org/EDAM.owl
 
     """
+    program = "pmemd"
 
     def __init__(self, input_top_path: str, input_crd_path: str, output_log_path: str, output_traj_path: str, output_rst_path: str,
                  input_ref_path: Optional[str] = None, input_mdin_path: Optional[str] = None, input_cpin_path: Optional[str] = None, output_cpout_path: Optional[str] = None, output_cprst_path: Optional[str] = None, output_mdinfo_path: Optional[str] = None,
                  properties: Optional[dict] = None, **kwargs) -> None:
         super().__init__(**locals())
-
-    def create_mdin(self, path: Optional[str] = None) -> str:
-        """Creates an AMBER MD configuration file (mdin) using the properties file settings"""
-        return write_mdin(str(path), self.io_dict['in']['input_mdin_path'], self.mdin, self.simulation_type, self.direct_mdin)
-
-    def run(self):
-        """Launches the execution of the PmemdMDRun module."""
-
-        # Pmemd configuration (instructions) file, in the sandbox
-        self.output_mdin_path = self.staged_path(self.create_mdin(path=self.create_tmp_file("_pmemd.mdin")))
-
-        # Command line
-        # pmemd -O -i mdin/min.mdin -p $1.cpH.prmtop -c ph$i/$1.inpcrd -r ph$i/$1.min.rst7 -o ph$i/$1.min.o
-        self.cmd = [self.binary_path,
-                    '-O',
-                    '-i', self.output_mdin_path,
-                    '-p', self.stage_io_dict['in']['input_top_path'],
-                    '-c', self.stage_io_dict['in']['input_crd_path'],
-                    '-r', self.stage_io_dict['out']['output_rst_path'],
-                    '-o', self.stage_io_dict['out']['output_log_path'],
-                    '-x', self.stage_io_dict['out']['output_traj_path']
-                    ]
-
-        if self.stage_io_dict['in'].get('input_ref_path'):
-            self.cmd.append('-ref')
-            self.cmd.append(self.stage_io_dict['in']['input_ref_path'])
-
-        if self.stage_io_dict['in'].get('input_cpin_path'):
-            self.cmd.append('-cpin')
-            self.cmd.append(self.stage_io_dict['in']['input_cpin_path'])
-
-        if self.stage_io_dict['out'].get('output_mdinfo_path'):
-            self.cmd.append('-inf')
-            self.cmd.append(self.stage_io_dict['out']['output_mdinfo_path'])
-
-        if self.stage_io_dict['out'].get('output_cpout_path'):
-            self.cmd.append('-cpout')
-            self.cmd.append(self.stage_io_dict['out']['output_cpout_path'])
-
-        if self.stage_io_dict['out'].get('output_cprst_path'):
-            self.cmd.append('-cprestrt')
-            self.cmd.append(self.stage_io_dict['out']['output_cprst_path'])
-
-        # general mpi properties
-        if self.mpi_bin:
-            mpi_cmd = [self.mpi_bin]
-            if self.mpi_np:
-                mpi_cmd.append('-n')
-                mpi_cmd.append(str(self.mpi_np))
-            if self.mpi_flags:
-                mpi_cmd.append(self.mpi_flags)
-            self.cmd = mpi_cmd + self.cmd
-
-        # Run Biobb block
-        self.run_biobb()
-
-    def write_parameter_files(self, directory: str) -> list[str]:
-        """Write the mdin file to **directory** without executing pmemd, used by the
-        provenance of the executions skipped by the restart property."""
-        return [self.create_mdin(path=str(Path(directory).joinpath("pmemd.mdin")))]
 
 
 pmemd_mdrun = launcher(PmemdMDRun)

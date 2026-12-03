@@ -2,7 +2,9 @@
 
 import re
 import shutil
+from pathlib import Path
 from typing import Any, Dict, Optional
+from biobb_common.generic.biobb_object import BiobbObject
 
 
 def write_mdin(path: str, input_mdin_path: Optional[str], mdin: Dict[str, Any], simulation_type: str, direct_mdin: bool = False) -> str:
@@ -161,3 +163,52 @@ def write_mdin(path: str, input_mdin_path: Optional[str], mdin: Dict[str, Any], 
         shutil.copy2(input_mdin_path, path)
 
     return path
+
+
+class AmberMDRunBase(BiobbObject):
+    """Base of the sander_mdrun and pmemd_mdrun blocks: the mdin file and the command line of the MD
+    program (``binary_path``), after the MPI runner if any."""
+    #: Name of the MD program in the mdin file names
+    program = ""
+    #: Optional files of the command line and their flags
+    optional_flags = {"input_ref_path": "-ref", "input_cpin_path": "-cpin", "output_mdinfo_path": "-inf",
+                      "output_cpout_path": "-cpout", "output_cprst_path": "-cprestrt"}
+
+    def create_mdin(self, path: Optional[str] = None) -> str:
+        """Creates an AMBER MD configuration file (mdin) using the properties file settings"""
+        return write_mdin(str(path), self.io_dict['in']['input_mdin_path'], self.mdin, self.simulation_type, self.direct_mdin)
+
+    def run(self):
+        """Run the MD program with the mdin file written in the sandbox."""
+        self.output_mdin_path = self.staged_path(self.create_mdin(path=self.create_tmp_file(f"_{self.program}.mdin")))
+
+        # ie: sander -O -i mdin/min.mdin -p $1.cpH.prmtop -c ph$i/$1.inpcrd -r ph$i/$1.min.rst7 -o ph$i/$1.min.o
+        self.cmd = [self.binary_path,
+                    '-O',
+                    '-i', self.output_mdin_path,
+                    '-p', self.stage_io_dict['in']['input_top_path'],
+                    '-c', self.stage_io_dict['in']['input_crd_path'],
+                    '-r', self.stage_io_dict['out']['output_rst_path'],
+                    '-o', self.stage_io_dict['out']['output_log_path'],
+                    '-x', self.stage_io_dict['out']['output_traj_path']
+                    ]
+        for key, flag in self.optional_flags.items():
+            path = self.stage_io_dict['in' if key.startswith('input') else 'out'].get(key)
+            if path:
+                self.cmd += [flag, path]
+
+        # general mpi properties
+        if self.mpi_bin:
+            mpi_cmd = [self.mpi_bin]
+            if self.mpi_np:
+                mpi_cmd += ['-n', str(self.mpi_np)]
+            if self.mpi_flags:
+                mpi_cmd.append(self.mpi_flags)
+            self.cmd = mpi_cmd + self.cmd
+
+        self.run_biobb()
+
+    def write_parameter_files(self, directory: str) -> list[str]:
+        """Write the mdin file to **directory** without executing the MD program, used by the
+        provenance of the executions skipped by the restart property."""
+        return [self.create_mdin(path=str(Path(directory).joinpath(f"{self.program}.mdin")))]
